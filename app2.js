@@ -31,11 +31,12 @@ function pForm(id,ph){const p=S.patients.find(x=>x.id===id)||{phone:ph||''};
  <label>رقم التليفون (واتساب)</label><input id="fp" type="tel" inputmode="tel" value="${esc(p.phone||'')}" placeholder="01xxxxxxxxx">
  <div class="row"><div class="grow"><label>السن</label><input id="fa" type="number" inputmode="decimal" min="0" step="any" value="${esc(p.age??'')}"></div>
  <div class="grow"><label>الوحدة</label><select id="fau"><option value="y" ${(p.au||'y')==='y'?'selected':''}>سنة</option><option value="m" ${p.au==='m'?'selected':''}>شهر</option><option value="d" ${p.au==='d'?'selected':''}>يوم</option></select></div>
- <div class="grow"><label>النوع</label><select id="fg"><option value="M" ${p.gender!=='F'?'selected':''}>ذكر</option><option value="F" ${p.gender==='F'?'selected':''}>أنثى</option></select></div></div>
+ <div class="grow"><label>النوع</label><select id="fg"><option value="" ${p.gender?'':'selected'}>— اختر —</option><option value="M" ${p.gender==='M'?'selected':''}>ذكر</option><option value="F" ${p.gender==='F'?'selected':''}>أنثى</option></select></div></div>
  <label>ملاحظات</label><input id="fno" value="${esc(p.note||'')}">
  <div class="row" style="margin-top:14px"><button class="btn grow" onclick="pSave('${id||''}')">حفظ</button><button class="btn s" onclick="closeM()">إلغاء</button></div></div></div>`;$('fn').focus()}
 function closeM(){$('modal').innerHTML=''}
 function pSave(id){const name=$('fn').value.trim();if(!name){toast('اكتب الاسم');return}
+ if(!$('fg').value){toast('اختر النوع (ذكر / أنثى)');return}
  const d={name,phone:$('fp').value.trim(),age:$('fa').value.trim(),au:$('fau').value,gender:$('fg').value,note:$('fno').value.trim()};
  if(id)Object.assign(S.patients.find(x=>x.id===id),d);else{d.id=uid('p');d.created=today();S.patients.push(d);id=d.id}
  save();closeM();go('patient',{id})}
@@ -97,13 +98,14 @@ function hv(v){const t=JSON.stringify([v.pid,v.date,v.cm,v.notes||'',v.doc||'',v
 function revForm(id){const v=S.visits.find(x=>x.id===id),p=S.patients.find(x=>x.id===v.pid);const rd=v.items.filter(i=>i.rdef);
  $('modal').innerHTML=`<div class="modal" onclick="if(event.target===this)closeM()"><div><h2>راجع واعتمد التقرير</h2><div class="muted">التعليقات والمدى الافتراضي مسودات. بعد الاعتماد التقرير بيتجمّد (ما يتغيرش لو المكتبة اتحدثت)، ويطلع بالختم والتوقيع وتقدر تبعته على واتساب. أي تعديل بعد كده بيلغي الاعتماد.</div>
  <label>التعليقات (عدّلها لو لازم، وده النص اللي هيتجمّد)</label><textarea id="rvc" rows="8" style="direction:ltr;text-align:left">${esc(v.cm!==undefined?v.cm:autoCm(v.items))}</textarea>
+ ${v.items.some(i=>sexMiss(i,agk(p)))?`<div class="card" style="background:#fde0dc;color:#8a1c12;margin-top:8px"><b>نوع المريض غير محدد. لا يمكن الاعتماد:</b><br>${v.items.filter(i=>sexMiss(i,agk(p))).map(i=>esc(i.name)).join('<br>')}<br>عدّل بيانات المريض (ذكر/أنثى) الأول.</div>`:''}
  ${rd.length?`<div class="card" style="background:#fff3cd;color:#6b5300;margin-top:8px"><b>مدى افتراضي لم يُراجع (${rd.length}):</b><br>${rd.map(i=>esc(i.name)+': '+esc(refText(i,agk(p)))+' '+esc(i.unit)).join('<br>')}</div>`:''}
  <label class="chk"><input type="checkbox" class="rvk" onchange="rvChk()"><span>راجعت النتائج وهي صحيحة</span></label>
  <label class="chk"><input type="checkbox" class="rvk" onchange="rvChk()"><span>راجعت التعليقات وهي مناسبة للحالة</span></label>
  ${rd.length?`<label class="chk"><input type="checkbox" class="rvk" onchange="rvChk()"><span>راجعت المدى الافتراضي وهو مناسب للجهاز والكيت</span></label>`:''}
  <div class="row" style="margin-top:12px"><button class="btn grow" id="rvb" disabled onclick="revDo('${id}')">اعتماد التقرير</button><button class="btn s" onclick="closeM()">إلغاء</button></div></div></div>`}
 function rvChk(){$('rvb').disabled=![...document.querySelectorAll('.rvk')].every(x=>x.checked)}
-function revDo(id){const v=S.visits.find(x=>x.id===id);v.cm=$('rvc').value;v.rel={at:new Date().toISOString(),by:S.settings.owner||'',h:'',};v.rel.h=hv(v);save();closeM();render();toast('تم الاعتماد')}
+function revDo(id){const v=S.visits.find(x=>x.id===id);{const p=S.patients.find(x=>x.id===v.pid);if(v.items.some(i=>sexMiss(i,agk(p)))){toast('نوع المريض غير محدد. لا يمكن الاعتماد');return}}v.cm=$('rvc').value;v.rel={at:new Date().toISOString(),by:S.settings.owner||'',h:'',};v.rel.h=hv(v);save();closeM();render();toast('تم الاعتماد')}
 function vno(v){return v.no||String(v.id).replace(/[^a-z0-9]/gi,'').slice(-6).toUpperCase()}
 function sum(it){return it.reduce((a,i)=>a+(+i.price||0),0)}
 function tot(){const s=sum(D.items),d=+D.disc||0,n=s-d,pd=+D.paid||0;if($('tt'))$('tt').textContent=s?`الإجمالي ${s} - الخصم ${d} = ${n} ج | المتبقي ${n-pd} ج`:''}
