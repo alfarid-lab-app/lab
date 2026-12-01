@@ -64,10 +64,13 @@ function toast(m){const t=document.createElement('div');t.className='toast';t.te
 function waNum(p){p=String(p||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g,'');if(p.startsWith('00'))p=p.slice(2);if(p.startsWith('20')&&p.length>=12)return p;if(p.startsWith('0'))return '20'+p.slice(1);if(p.length===10&&p[0]==='1')return '20'+p;return p}
 
 /* ============ مرجع النتائج ============ */
+function sexSp(it){return it.type!=='txt'&&!it.pr&&((it.lowF!==''&&it.lowF!=null)||(it.highF!==''&&it.highF!=null))&&(String(it.lowF)!==String(it.low)||String(it.highF)!==String(it.high))}
+function sexMiss(it,g){const gd=String(g||'').split(':')[0];return gd!=='M'&&gd!=='F'&&sexSp(it)}
 function range(it,g){if(it.pr)return[it.pr.l,it.pr.h];g=String(g||'');const q=g.split(':'),gd=q[0],gr=q[1]||'';
+ if(sexMiss(it,g)&&gr!=='Z'&&gr!=='N'&&gr!=='I')return['',''];
  if(gr==='Z')return['',''];if(gr==='N')return[it.lowN??'',it.highN??''];if(gr==='I')return[it.lowI??'',it.highI??''];
  let l=it.low,h=it.high;if(gd==='F'&&(it.lowF!==''||it.highF!=='')){l=it.lowF;h=it.highF}return[l,h]}
-function refText(it,g){if(it.pr&&it.imp)return(it.pr.l!==''||it.pr.h!=='')?it.pr.l+' - '+it.pr.h:'';if(it.type==='txt')return it.normal||'';if(it.pr)return(it.pr.l!==''||it.pr.h!=='')?it.pr.l+' - '+it.pr.h:'';const[l,h]=range(it,g);if(String(g).includes(':')&&l===''&&h==='')return 'N/A (age)*';if(l===''&&h==='')return it.refNote||'';if(l===''||l===null)return '< '+h;if(h===''||h===null)return '> '+l;if(+l===0&&+h>0)return '< '+h;return l+' - '+h}
+function refText(it,g){if(it.pr&&it.imp)return(it.pr.l!==''||it.pr.h!=='')?it.pr.l+' - '+it.pr.h:'';if(it.type==='txt')return it.normal||'';if(it.pr)return(it.pr.l!==''||it.pr.h!=='')?it.pr.l+' - '+it.pr.h:'';if(sexMiss(it,g)&&!String(g).includes(':'))return 'Sex not set*';const[l,h]=range(it,g);if(String(g).includes(':')&&l===''&&h==='')return 'N/A (age)*';if(l===''&&h==='')return it.refNote||'';if(l===''||l===null)return '< '+h;if(h===''||h===null)return '> '+l;if(+l===0&&+h>0)return '< '+h;return l+' - '+h}
 function flag(it,g){const v=String(it.value??'').trim();if(!v)return '';
  if(it.pr&&it.imp&&it.type==='txt'){const x=parseFloat(v),l=parseFloat(it.pr.l),h=parseFloat(it.pr.h);if(isNaN(x))return '';if(!isNaN(l)&&x<l)return 'L';if(!isNaN(h)&&x>h)return 'H';return ''}
  if(it.type==='txt'){if(!it.normal)return '';{const nz=x=>{x=x.toLowerCase().trim();return /^(nil|negative|neg|absent|not found|nill)$/.test(x)?'nil':x};return nz(v)===nz(it.normal)?'':'*'}}
