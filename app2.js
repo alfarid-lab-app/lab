@@ -343,18 +343,22 @@ async function report(id,o){await LOGOREADY;const v=S.visits.find(x=>x.id===id),
  const fname=(p.name.replace(/[\\/:*?"<>|]/g,'')+'_'+v.date+(dr?'_DRAFT':'')+'.pdf');RP={blob,fname,p,v,dr};
  $('modal').innerHTML=`<div class="modal" onclick="if(event.target===this)closeM()"><div><h2>تقرير ${esc(p.name)}</h2>
  ${pages.map((cv,k)=>`<img id="pv" alt="صفحة ${k+1}" src="${cv.toDataURL('image/jpeg',0.8)}">`).join('')}
- ${dr?`<div class="card" style="background:#fdecea;color:#8a1c12">⚠ مسودة غير معتمدة. المشاركة على واتساب متوقفة لحد ما التقرير يتراجع ويتعتمد.</div>${v.rel?'':`<div class="row"><button class="btn w grow" onclick="closeM();revForm('${v.id}')">✅ راجع واعتمد</button></div>`}`:`<div class="row"><button class="btn w grow" onclick="waChat()">📲 إرسال على واتساب</button></div>`}
- <div class="row" style="margin-top:8px">${dr?'':`<button class="btn s grow" onclick="shareR()">📎 إرسال PDF كمرفق</button>`}<button class="btn s" onclick="dl(RP.blob,RP.fname)">⬇ تنزيل PDF</button><button class="btn s" onclick="closeM()">إغلاق</button></div>
- <div class="muted" style="margin-top:8px">أول زرار بينزّل الـ PDF ويفتح محادثة المريض على رقمه برسالة قصيرة جاهزة (المعمل، المريض، التاريخ، عدد النتائج غير الطبيعية): ارفق الملف من 📎 ودوس إرسال. التاني بيفتح قايمة المشاركة بالملف جاهز: تختار واتساب بعدين المريض. لو الرقم مش مسجل أو التقرير مسودة، الإرسال متوقف.</div></div></div>`}
+ ${dr?`<div class="card" style="background:#fdecea;color:#8a1c12">⚠ مسودة غير معتمدة. المشاركة على واتساب متوقفة لحد ما التقرير يتراجع ويتعتمد.</div>${v.rel?'':`<div class="row"><button class="btn w grow" onclick="closeM();revForm('${v.id}')">✅ راجع واعتمد</button></div>`}`:`<div class="row"><button class="btn w grow" onclick="${IOS?'shareR()':'waChat()'}">${IOS?'📎 إرسال PDF على واتساب':'📲 إرسال على واتساب'}</button></div>`}
+ <div class="row" style="margin-top:8px">${dr?'':`${IOS?`<button class="btn s grow" onclick="waText()">💬 محادثة المريض (نص)</button>`:`<button class="btn s grow" onclick="shareR()">📎 إرسال PDF كمرفق</button>`}`}<button class="btn s" onclick="dl(RP.blob,RP.fname)">⬇ تنزيل PDF</button><button class="btn s" onclick="closeM()">إغلاق</button></div>
+ <div class="muted" style="margin-top:8px">${IOS?'الزرار بيرفع الـ PDF جاهز في قايمة المشاركة: تختار واتساب بعدين المريض. و"محادثة المريض (نص)" بيفتح المحادثة على رقمه من غير ملف.':'الزرار الأخضر بينزّل الـ PDF ويفتح محادثة المريض على رقمه برسالة قصيرة جاهزة — ارفق الملف من 📎. لو الملف مش لاقيه في الملفات استخدم "إرسال PDF كمرفق".'} لو الرقم مش مسجل أو التقرير مسودة، الإرسال متوقف.</div><div id="wast" style="margin-top:6px;font-weight:bold;color:#0f766e"></div></div></div>`}
 function greet(d){d=d||new Date();return d.getHours()<12?'صباح الخير':'مساء الخير'}
 function waAbn(v,p){return (v.items||[]).filter(i=>flag(i,agk(p))).length}
 function waMsg(p,v){const a=waAbn(v,p);return greet()+' يا أفندم\nنتيجة تحاليل '+p.name+' من '+S.settings.name+'\nتاريخ '+fd(v.date)+'\nالنتائج غير الطبيعية: '+(a||'لا يوجد')+'\nتليفون: '+S.settings.phone}
 function waUrl(p,v){return 'https://wa.me/'+waNum(p.phone)+'?text='+encodeURIComponent(waMsg(p,v))}
 function waChat(){const{blob,fname,p,v}=RP;if(RP.dr){toast('مسودة: لازم تراجع وتعتمد التقرير الأول');return}const n=waNum(p.phone);if(n.length<11){toast('مفيش رقم تليفون مسجل للمريض');return}
  const u=waUrl(p,v);dl(blob,fname);
+ const st=$('wast');if(st)st.textContent='بدأ تنزيل: '+fname+' — لو الملف مش في الملفات، استخدم "إرسال PDF كمرفق"';
  let w=null;try{w=window.open(u,'_blank')}catch(e){}
  if(!w){waFall(u);return}
- toast('الـ PDF نزل. ارفقه من 📎 في واتساب')}
+ toast('بدأ تنزيل: '+fname+' — اتأكد إن الملف في الملفات قبل ما ترفقه',6000)}
+function waText(){const{p,v}=RP;if(RP.dr){toast('مسودة: لازم تراجع وتعتمد التقرير الأول');return}const n=waNum(p.phone);if(n.length<11){toast('مفيش رقم تليفون مسجل للمريض');return}
+ const u=waUrl(p,v);let w=null;try{w=window.open(u,'_blank')}catch(e){}
+ if(!w)waFall(u)}
 function waFall(u){$('modal').innerHTML=`<div class="modal" onclick="if(event.target===this)closeM()"><div><h2>افتح واتساب</h2><div class="muted">المتصفح منع الفتح التلقائي. الـ PDF نزل في الملفات. دوس الزرار ده وارفق الملف من 📎.</div><div class="row" style="margin-top:12px"><a class="btn grow" style="text-align:center;display:block" href="${u}" target="_blank" rel="noopener">افتح واتساب</a><button class="btn s" onclick="closeM()">إغلاق</button></div></div></div>`}
 function waOpen(){const{blob,fname,p,v}=RP;if(RP.dr){toast('مسودة: لازم تراجع وتعتمد التقرير الأول');return}const n=waNum(p.phone);if(n.length<11){toast('مفيش رقم تليفون مسجل للمريض');return}const msg=waMsg(p,v);dl(blob,fname);window.open('https://wa.me/'+n+'?text='+encodeURIComponent(msg),'_blank');toast('الملف نزل. ارفقه في المحادثة 📎')}
 function CANSH(blob,fname){try{return !!(navigator.canShare&&navigator.canShare({files:[new File([blob],fname,{type:'application/pdf'})]}))}catch(e){return false}}
@@ -362,7 +366,7 @@ async function shareR(){const{blob,fname,p,v}=RP;if(RP.dr){toast('مسودة: ل
  const file=new File([blob],fname,{type:'application/pdf'});
  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],text:msg,title:fname});return}catch(e){if(e.name==='AbortError')return}}
  dl(blob,fname);setTimeout(()=>window.open(waUrl(p,v),'_blank'),600);
- toast('الملف نزل. ارفعه في محادثة واتساب المريض')}
+ toast('بدأ تنزيل: '+fname+' — ارفعه في محادثة المريض',6000)}
 
 const em=v=>v===undefined||v===null||v==='';
 function applyNeo(f){let ch=0;if(S.neov4&&!f)return 0;S.tests.forEach(t=>{if(t.type!=='num'||!em(t.lowN)||!em(t.highN))return;const n=String(t.name||'').toLowerCase();if(/urine|indirect/.test(n)||!/bilirubin|\bbili\b/.test(n))return;
