@@ -345,13 +345,17 @@ async function report(id,o){await LOGOREADY;const v=S.visits.find(x=>x.id===id),
  ${pages.map((cv,k)=>`<img id="pv" alt="صفحة ${k+1}" src="${cv.toDataURL('image/jpeg',0.8)}">`).join('')}
  ${dr?`<div class="card" style="background:#fdecea;color:#8a1c12">⚠ مسودة غير معتمدة. المشاركة على واتساب متوقفة لحد ما التقرير يتراجع ويتعتمد.</div>${v.rel?'':`<div class="row"><button class="btn w grow" onclick="closeM();revForm('${v.id}')">✅ راجع واعتمد</button></div>`}`:`<div class="row"><button class="btn w grow" onclick="waChat()">📲 إرسال على واتساب</button></div>`}
  <div class="row" style="margin-top:8px">${dr?'':`<button class="btn s grow" onclick="shareR()">📎 إرسال PDF كمرفق</button>`}<button class="btn s" onclick="dl(RP.blob,RP.fname)">⬇ تنزيل PDF</button><button class="btn s" onclick="closeM()">إغلاق</button></div>
- <div class="muted" style="margin-top:8px">أول زرار بيفتح محادثة المريض على رقمه برسالة قصيرة جاهزة (المعمل، المريض، التاريخ، عدد النتائج غير الطبيعية) وتدوس إرسال. التاني بيفتح قايمة المشاركة بالـ PDF جاهز: تختار واتساب بعدين المريض. لو الجهاز مابيدعمش مشاركة الملفات، الملف بينزل والمحادثة بتفتح وترفقه بإيدك. لو الرقم مش مسجل أو التقرير مسودة، الإرسال متوقف.</div></div></div>`}
+ <div class="muted" style="margin-top:8px">أول زرار بينزّل الـ PDF ويفتح محادثة المريض على رقمه برسالة قصيرة جاهزة (المعمل، المريض، التاريخ، عدد النتائج غير الطبيعية): ارفق الملف من 📎 ودوس إرسال. التاني بيفتح قايمة المشاركة بالملف جاهز: تختار واتساب بعدين المريض. لو الرقم مش مسجل أو التقرير مسودة، الإرسال متوقف.</div></div></div>`}
 function greet(d){d=d||new Date();return d.getHours()<12?'صباح الخير':'مساء الخير'}
 function waAbn(v,p){return (v.items||[]).filter(i=>flag(i,agk(p))).length}
 function waMsg(p,v){const a=waAbn(v,p);return greet()+' يا أفندم\nنتيجة تحاليل '+p.name+' من '+S.settings.name+'\nتاريخ '+fd(v.date)+'\nالنتائج غير الطبيعية: '+(a||'لا يوجد')+'\nتليفون: '+S.settings.phone}
 function waUrl(p,v){return 'https://wa.me/'+waNum(p.phone)+'?text='+encodeURIComponent(waMsg(p,v))}
-function waChat(){const{p,v}=RP;if(RP.dr){toast('مسودة: لازم تراجع وتعتمد التقرير الأول');return}const n=waNum(p.phone);if(n.length<11){toast('مفيش رقم تليفون مسجل للمريض');return}
- window.open(waUrl(p,v),'_blank');toast('اختار إرسال في واتساب')}
+function waChat(){const{blob,fname,p,v}=RP;if(RP.dr){toast('مسودة: لازم تراجع وتعتمد التقرير الأول');return}const n=waNum(p.phone);if(n.length<11){toast('مفيش رقم تليفون مسجل للمريض');return}
+ const u=waUrl(p,v);dl(blob,fname);
+ let w=null;try{w=window.open(u,'_blank')}catch(e){}
+ if(!w){waFall(u);return}
+ toast('الـ PDF نزل. ارفقه من 📎 في واتساب')}
+function waFall(u){$('modal').innerHTML=`<div class="modal" onclick="if(event.target===this)closeM()"><div><h2>افتح واتساب</h2><div class="muted">المتصفح منع الفتح التلقائي. الـ PDF نزل في الملفات. دوس الزرار ده وارفق الملف من 📎.</div><div class="row" style="margin-top:12px"><a class="btn grow" style="text-align:center;display:block" href="${u}" target="_blank" rel="noopener">افتح واتساب</a><button class="btn s" onclick="closeM()">إغلاق</button></div></div></div>`}
 function waOpen(){const{blob,fname,p,v}=RP;if(RP.dr){toast('مسودة: لازم تراجع وتعتمد التقرير الأول');return}const n=waNum(p.phone);if(n.length<11){toast('مفيش رقم تليفون مسجل للمريض');return}const msg=waMsg(p,v);dl(blob,fname);window.open('https://wa.me/'+n+'?text='+encodeURIComponent(msg),'_blank');toast('الملف نزل. ارفقه في المحادثة 📎')}
 function CANSH(blob,fname){try{return !!(navigator.canShare&&navigator.canShare({files:[new File([blob],fname,{type:'application/pdf'})]}))}catch(e){return false}}
 async function shareR(){const{blob,fname,p,v}=RP;if(RP.dr){toast('مسودة: لازم تراجع وتعتمد التقرير الأول');return}const msg=waMsg(p,v);
