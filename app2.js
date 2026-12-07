@@ -11,8 +11,10 @@ function render(){
 
 /* ============ المرضى ============ */
 function vPatients(){
- $('app').innerHTML=`<div class="row"><input class="grow" id="q" placeholder="ابحث بالاسم أو رقم التليفون أو رقم الزيارة" oninput="listP()" onkeydown="if(event.key==='Enter')pEnter()" autocomplete="off"><button class="btn" onclick="pForm()">+ مريض جديد</button></div>
+ $('app').innerHTML=`<div class="row" style="margin-bottom:8px"><div class="grow" style="position:relative;display:flex;align-items:center"><input id="q" style="width:100%;padding-right:40px;font-size:16px" placeholder="ابحث باسم المريض أو رقم التليفون" oninput="listP()" onkeydown="if(event.key==='Enter')pEnter()" autocomplete="off"><span style="position:absolute;right:12px;font-size:19px;pointer-events:none">🔍</span><button type="button" id="qx" class="btn s sm" style="position:absolute;left:6px;display:none;padding:2px 8px" onclick="qClear()">✕</button></div></div>
+ <div class="row"><button class="btn grow" onclick="pForm()">+ مريض جديد</button></div>
  <div class="muted" style="margin:8px 2px" id="cnt"></div><div id="pl"></div>`;listP();if(!matchMedia('(pointer:coarse)').matches)$('q').focus()}
+function qClear(){const e=$('q');if(!e)return;e.value='';listP();e.focus()}
 function dg(x){return String(x||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g,'')}
 function pk(x){return dg(x).replace(/^(0020|20|0)/,'')}
 let LQ=[];
@@ -21,6 +23,7 @@ function listP(){const q0=($('q')?.value||'').trim(),q=q0.toLowerCase();const ph
  let a=S.patients.filter(p=>!q||(ph?((qk&&pk(p.phone).includes(qk))||vm.some(v=>v.pid===p.id)||p.name.toLowerCase().includes(q)):(p.name.toLowerCase().includes(q)||(p.phone||'').includes(q))));
  const last=p=>S.visits.filter(v=>v.pid===p.id).map(v=>v.date).sort().pop()||'';
  a.sort((x,y)=>(last(y)||y.created).localeCompare(last(x)||x.created));
+ const qx=$('qx');if(qx)qx.style.display=q0?'':'none';
  $('cnt').textContent=S.patients.length+' مريض'+(q?' - النتيجة: '+a.length:'');
  $('pl').innerHTML=a.length?a.map(p=>{const n=S.visits.filter(v=>v.pid===p.id).length;
  return `<div class="card item" onclick="go('patient',{id:'${p.id}'})"><div><b>${esc(p.name)}</b><span class="muted">${esc(p.phone||'بدون رقم')} ${hasAge(p)?' - '+esc(ageTxt(p)):''} ${gl(p.gender)?' - '+gl(p.gender):''}</span></div><span class="tag">${n} زيارة</span></div>`}).join(''):`<div class="empty">${S.patients.length?'مفيش نتائج':'لسه مفيش مرضى. دوس "مريض جديد" وابدأ.'}${ph&&qk.length>=9?`<br><button class="btn" style="margin-top:10px" onclick="pForm('','${esc(q0)}')">+ مريض جديد بالرقم ${esc(q0)}</button>`:''}</div>`}
@@ -340,20 +343,21 @@ async function report(id,o){await LOGOREADY;const v=S.visits.find(x=>x.id===id),
  const fname=(p.name.replace(/[\\/:*?"<>|]/g,'')+'_'+v.date+(dr?'_DRAFT':'')+'.pdf');RP={blob,fname,p,v,dr};
  $('modal').innerHTML=`<div class="modal" onclick="if(event.target===this)closeM()"><div><h2>تقرير ${esc(p.name)}</h2>
  ${pages.map((cv,k)=>`<img id="pv" alt="صفحة ${k+1}" src="${cv.toDataURL('image/jpeg',0.8)}">`).join('')}
- ${dr?`<div class="card" style="background:#fdecea;color:#8a1c12">⚠ مسودة غير معتمدة. المشاركة على واتساب متوقفة لحد ما التقرير يتراجع ويتعتمد.</div>${v.rel?'':`<div class="row"><button class="btn w grow" onclick="closeM();revForm('${v.id}')">✅ راجع واعتمد</button></div>`}`:`<div class="row"><button class="btn w grow" onclick="waChat()">📲 إرسال PDF على واتساب</button></div>`}
- <div class="row" style="margin-top:8px">${dr?'':`<button class="btn s grow" onclick="waOpen()">فتح محادثة المريض (أرفق الملف بإيدك)</button>`}<button class="btn s" onclick="dl(RP.blob,RP.fname)">⬇ تنزيل PDF</button><button class="btn s" onclick="closeM()">إغلاق</button></div>
- <div class="muted" style="margin-top:8px">"إرسال PDF على واتساب": على الموبايل بيفتح قايمة المشاركة بالملف جاهز: اختار واتساب ثم المريض (واتساب نفسه هو اللي بيختار المحادثة، التطبيق مايقدرش يبعت لوحده). لو الجهاز مابيدعمش مشاركة الملفات، بينزل الملف ويفتح محادثة المريض وانت ترفقه. "فتح محادثة المريض" بيعمل ده يدوي.</div></div></div>`}
+ ${dr?`<div class="card" style="background:#fdecea;color:#8a1c12">⚠ مسودة غير معتمدة. المشاركة على واتساب متوقفة لحد ما التقرير يتراجع ويتعتمد.</div>${v.rel?'':`<div class="row"><button class="btn w grow" onclick="closeM();revForm('${v.id}')">✅ راجع واعتمد</button></div>`}`:`<div class="row"><button class="btn w grow" onclick="waChat()">📲 إرسال على واتساب</button></div>`}
+ <div class="row" style="margin-top:8px">${dr?'':`<button class="btn s grow" onclick="shareR()">📎 إرسال PDF كمرفق</button>`}<button class="btn s" onclick="dl(RP.blob,RP.fname)">⬇ تنزيل PDF</button><button class="btn s" onclick="closeM()">إغلاق</button></div>
+ <div class="muted" style="margin-top:8px">أول زرار بيفتح محادثة المريض على رقمه برسالة قصيرة جاهزة (المعمل، المريض، التاريخ، عدد النتائج غير الطبيعية) وتدوس إرسال. التاني بيفتح قايمة المشاركة بالـ PDF جاهز: تختار واتساب بعدين المريض. لو الجهاز مابيدعمش مشاركة الملفات، الملف بينزل والمحادثة بتفتح وترفقه بإيدك. لو الرقم مش مسجل أو التقرير مسودة، الإرسال متوقف.</div></div></div>`}
 function greet(d){d=d||new Date();return d.getHours()<12?'صباح الخير':'مساء الخير'}
-function waChat(){const{blob,fname,p,v}=RP;if(RP.dr){toast('مسودة: لازم تراجع وتعتمد التقرير الأول');return}const n=waNum(p.phone);if(n.length<11){toast('مفيش رقم تليفون مسجل للمريض');shareR();return}
- const msg=greet()+' يا أفندم\nنتيجة تحاليلك من '+S.settings.name+' بتاريخ '+fd(v.date)+'.\nتليفون: '+S.settings.phone;
- if(CANSH(blob,fname)){shareR();return}
- dl(blob,fname);window.open('https://wa.me/'+n+'?text='+encodeURIComponent(msg),'_blank');toast('الملف نزل. ارفقه في المحادثة 📎')}
-function waOpen(){const{blob,fname,p,v}=RP;if(RP.dr){toast('مسودة: لازم تراجع وتعتمد التقرير الأول');return}const n=waNum(p.phone);if(n.length<11){toast('مفيش رقم تليفون مسجل للمريض');return}const msg=greet()+' يا أفندم\nنتيجة تحاليلك من '+S.settings.name+' بتاريخ '+fd(v.date)+'.\nتليفون: '+S.settings.phone;dl(blob,fname);window.open('https://wa.me/'+n+'?text='+encodeURIComponent(msg),'_blank');toast('الملف نزل. ارفقه في المحادثة 📎')}
+function waAbn(v,p){return (v.items||[]).filter(i=>flag(i,agk(p))).length}
+function waMsg(p,v){const a=waAbn(v,p);return greet()+' يا أفندم\nنتيجة تحاليل '+p.name+' من '+S.settings.name+'\nتاريخ '+fd(v.date)+'\nالنتائج غير الطبيعية: '+(a||'لا يوجد')+'\nتليفون: '+S.settings.phone}
+function waUrl(p,v){return 'https://wa.me/'+waNum(p.phone)+'?text='+encodeURIComponent(waMsg(p,v))}
+function waChat(){const{p,v}=RP;if(RP.dr){toast('مسودة: لازم تراجع وتعتمد التقرير الأول');return}const n=waNum(p.phone);if(n.length<11){toast('مفيش رقم تليفون مسجل للمريض');return}
+ window.open(waUrl(p,v),'_blank');toast('اختار إرسال في واتساب')}
+function waOpen(){const{blob,fname,p,v}=RP;if(RP.dr){toast('مسودة: لازم تراجع وتعتمد التقرير الأول');return}const n=waNum(p.phone);if(n.length<11){toast('مفيش رقم تليفون مسجل للمريض');return}const msg=waMsg(p,v);dl(blob,fname);window.open('https://wa.me/'+n+'?text='+encodeURIComponent(msg),'_blank');toast('الملف نزل. ارفقه في المحادثة 📎')}
 function CANSH(blob,fname){try{return !!(navigator.canShare&&navigator.canShare({files:[new File([blob],fname,{type:'application/pdf'})]}))}catch(e){return false}}
-async function shareR(){const{blob,fname,p,v}=RP;if(RP.dr){toast('مسودة: لازم تراجع وتعتمد التقرير الأول');return}const msg=greet()+' يا أفندم\nنتيجة تحاليلك من '+S.settings.name+' بتاريخ '+fd(v.date)+'.\nتليفون: '+S.settings.phone;
+async function shareR(){const{blob,fname,p,v}=RP;if(RP.dr){toast('مسودة: لازم تراجع وتعتمد التقرير الأول');return}const msg=waMsg(p,v);
  const file=new File([blob],fname,{type:'application/pdf'});
  if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],text:msg,title:fname});return}catch(e){if(e.name==='AbortError')return}}
- dl(blob,fname);const n=waNum(p.phone);setTimeout(()=>window.open('https://wa.me/'+n+'?text='+encodeURIComponent(msg),'_blank'),600);
+ dl(blob,fname);setTimeout(()=>window.open(waUrl(p,v),'_blank'),600);
  toast('الملف نزل. ارفعه في محادثة واتساب المريض')}
 
 const em=v=>v===undefined||v===null||v==='';
