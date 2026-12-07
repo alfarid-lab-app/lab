@@ -60,7 +60,7 @@ function ageSh(p){return hasAge(p)?p.age+({y:'Y',m:'Mo',d:'D'}[p.au||'y']):''}
 function ageDays(p){if(!hasAge(p))return null;const n=+p.age,u=p.au||'y';return u==='d'?n:u==='m'?n*30.4:n*365.25}
 function grp(p){const d=ageDays(p);if(d===null)return '';return d<6?'Z':d<=30?'N':d<365?'I':''}
 function agk(p){const r=grp(p);return (p.gender||'')+(r?':'+r:'')}
-function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2200)}
+function toast(m,ms){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),ms||2200)}
 function waNum(p){p=String(p||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g,'');if(p.startsWith('00'))p=p.slice(2);if(p.startsWith('20')&&p.length>=12)return p;if(p.startsWith('0'))return '20'+p.slice(1);if(p.length===10&&p[0]==='1')return '20'+p;return p}
 
 /* ============ مرجع النتائج ============ */
