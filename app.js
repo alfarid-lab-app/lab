@@ -19,7 +19,7 @@ N('kid','Urea','mg/dL',15,45),N('kid','BUN','mg/dL',7,20),N('kid','Creatinine','
 N('kid','Sodium (Na)','mmol/L',135,145),N('kid','Potassium (K)','mmol/L',3.5,5.1),N('kid','Chloride (Cl)','mmol/L',98,107),N('kid','Calcium (Ca)','mg/dL',8.6,10.2),
 N('kid','Phosphorus','mg/dL',2.5,4.5),N('kid','Magnesium (Mg)','mg/dL',1.7,2.2),
 N('thy','TSH','µIU/mL',0.27,4.2),N('thy','Free T4','ng/dL',0.93,1.7),N('thy','Free T3','pg/mL',2,4.4),N('thy','Total T3','ng/dL',80,200),N('thy','Total T4','µg/dL',5.1,14.1),
-N('hor','Prolactin','ng/mL',4.79,23.3,'',''),N('hor','Testosterone (Total)','ng/mL',2.49,8.36,0.06,0.82),N('hor','FSH','mIU/mL','','','',''),N('hor','LH','mIU/mL','','','',''),
+N('hor','Prolactin','ng/mL',4,15.2,4.79,23.3),N('hor','Testosterone (Total)','ng/mL',2.49,8.36,0.06,0.82),N('hor','FSH','mIU/mL','','','',''),N('hor','LH','mIU/mL','','','',''),
 N('hor','Estradiol (E2)','pg/mL','','','',''),N('hor','Progesterone','ng/mL','','','',''),N('hor','Vitamin D (25-OH)','ng/mL',30,100),N('hor','Vitamin B12','pg/mL',197,771),
 N('hor','Ferritin','ng/mL',30,400,13,150),N('hor','Serum Iron','µg/dL',65,175,50,170),N('hor','TIBC','µg/dL',250,450),N('hor','Folate','ng/mL',4.6,18.7),N('hor','PSA (Total)','ng/mL',0,4),
 N('inf','CRP','mg/L',0,5),N('inf','Rheumatoid Factor (RF)','IU/mL',0,14),N('inf','ASO Titre','IU/mL',0,200),
@@ -64,15 +64,15 @@ function toast(m,ms){const t=document.createElement('div');t.className='toast';t
 function waNum(p){p=String(p||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g,'');if(p.startsWith('00'))p=p.slice(2);if(p.startsWith('20')&&p.length>=12)return p;if(p.startsWith('0'))return '20'+p.slice(1);if(p.length===10&&p[0]==='1')return '20'+p;return p}
 
 /* ============ مرجع النتائج ============ */
-function sexSp(it){return it.type!=='txt'&&!it.pr&&((it.lowF!==''&&it.lowF!=null)||(it.highF!==''&&it.highF!=null))&&(String(it.lowF)!==String(it.low)||String(it.highF)!==String(it.high))}
+function sexSp(it){if(phs(it))return true;return it.type!=='txt'&&!it.pr&&((it.lowF!==''&&it.lowF!=null)||(it.highF!==''&&it.highF!=null))&&(String(it.lowF)!==String(it.low)||String(it.highF)!==String(it.high))}
 function sexMiss(it,g){const gd=String(g||'').split(':')[0];return gd!=='M'&&gd!=='F'&&sexSp(it)}
 function phs(it){return (it&&it.phases&&it.phases.length)?it.phases:null}
 function phLines(it){const a=phs(it);if(!a)return null;return a.map(x=>{const l=(x.l===''||x.l==null),h=(x.h===''||x.h==null);const r=(l&&h)?'-':l?('< '+x.h):h?('> '+x.l):((+x.l===0&&+x.h>0)?('< '+x.h):(x.l+' - '+x.h));return (x.n?x.n+': ':'')+r})}
-function range(it,g){if(it.pr)return[it.pr.l,it.pr.h];const pa=phs(it);if(pa)return[pa[0].l,pa[0].h];g=String(g||'');const q=g.split(':'),gd=q[0],gr=q[1]||'';
+function range(it,g){if(it.pr)return[it.pr.l,it.pr.h];const pa=phs(it);if(pa)return String(g||'').charAt(0)==='F'?[pa[0].l,pa[0].h]:['',''];g=String(g||'');const q=g.split(':'),gd=q[0],gr=q[1]||'';
  if(sexMiss(it,g)&&gr!=='Z'&&gr!=='N'&&gr!=='I')return['',''];
  if(gr==='Z')return['',''];if(gr==='N')return[it.lowN??'',it.highN??''];if(gr==='I')return[it.lowI??'',it.highI??''];
  let l=it.low,h=it.high;if(gd==='F'&&(it.lowF!==''||it.highF!=='')){l=it.lowF;h=it.highF}return[l,h]}
-function refText(it,g){const pa=phs(it);if(pa)return phLines(it)[0];if(it.pr&&it.imp)return(it.pr.l!==''||it.pr.h!=='')?it.pr.l+' - '+it.pr.h:'';if(it.type==='txt')return it.normal||'';if(it.pr)return(it.pr.l!==''||it.pr.h!=='')?it.pr.l+' - '+it.pr.h:'';if(sexMiss(it,g)&&!String(g).includes(':'))return 'Sex not set*';const[l,h]=range(it,g);if(String(g).includes(':')&&l===''&&h==='')return 'N/A (age)*';if(l===''&&h==='')return it.refNote||'';if(l===''||l===null)return '< '+h;if(h===''||h===null)return '> '+l;if(+l===0&&+h>0)return '< '+h;return l+' - '+h}
+function refText(it,g){const pa=phs(it);if(pa){const gd=String(g||'').charAt(0);return gd==='F'?phLines(it)[0]:(gd==='M'?'':'Sex not set*')}if(it.pr&&it.imp)return(it.pr.l!==''||it.pr.h!=='')?it.pr.l+' - '+it.pr.h:'';if(it.type==='txt')return it.normal||'';if(it.pr)return(it.pr.l!==''||it.pr.h!=='')?it.pr.l+' - '+it.pr.h:'';if(sexMiss(it,g)&&!String(g).includes(':'))return 'Sex not set*';const[l,h]=range(it,g);if(String(g).includes(':')&&l===''&&h==='')return 'N/A (age)*';if(l===''&&h==='')return it.refNote||'';if(l===''||l===null)return '< '+h;if(h===''||h===null)return '> '+l;if(+l===0&&+h>0)return '< '+h;return l+' - '+h}
 function flag(it,g){const v=String(it.value??'').trim();if(!v)return '';if(phs(it))return '';
  if(it.pr&&it.imp&&it.type==='txt'){const x=parseFloat(v),l=parseFloat(it.pr.l),h=parseFloat(it.pr.h);if(isNaN(x))return '';if(!isNaN(l)&&x<l)return 'L';if(!isNaN(h)&&x>h)return 'H';return ''}
  if(it.type==='txt'){if(!it.normal)return '';{const nz=x=>{x=x.toLowerCase().trim();return /^(nil|negative|neg|absent|not found|nill)$/.test(x)?'nil':x};return nz(v)===nz(it.normal)?'':'*'}}
